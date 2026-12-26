@@ -79,8 +79,8 @@ maximum 1.44, against 1.41 in 2025).
 into `pyramid_v1`: level 0 is read from the tag, levels 1 to 7 are
 derived in memory. Chunk objects go first, each checked by md5 against
 the ETag, array metadata next, the consolidated root last, so a reader
-sees the old tree or the new one. A chunk key outside the new year stops
-the run. 5.2 GiB and about 4 minutes for 2026.
+sees the old tree or the new one. A pixel chunk outside the new year
+stops the run. 5.2 GiB and about 4 minutes for 2026.
 
 Check it over https: 2026 matched the staged tiles at level 0 and the
 recomputed means at levels 1 to 7 in all seven arrays, and none of the
@@ -96,14 +96,18 @@ README, then rebuild the STAC catalog from the live bucket and validate:
 
 The first command prints the upload command.
 
-## Before the 2027 append
+## The time coordinate
 
-The `time` coordinate is chunked 26 years at a time. 2026 opened the
-second chunk, so 2027 to 2051 all land in that same chunk, and the
-guard in `append_year.py publish` ("the new year would rewrite a
-published time chunk") stops the run. It has to allow that one small
-object to be rewritten. The data arrays are one chunk per year and are
-not affected.
+`time` is chunked 26 years at a time, unlike the data arrays, which are
+one chunk per year. 2026 opened the second chunk, and 2027 to 2051 land
+in that same one, so `publish` reads it, checks that it holds exactly the
+years before the new one, adds the year and writes it back. It is the
+only published chunk that is ever updated in place. A full 2027 append
+was rehearsed on a local copy of the live metadata and time chunks.
+
+The proxy can serve a cached object for up to 30 minutes. If the last
+value of `time` reads 0 right after a publish, that is the old chunk;
+wait and read it again.
 
 ## What stays fixed
 

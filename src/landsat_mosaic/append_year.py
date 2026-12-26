@@ -13,8 +13,10 @@ The pixels come from batch.py --staged (data/trials/*.npz). Three steps:
            md5 against the ETag, array metadata next, the consolidated root
            last, so a reader sees the old tree or the new one
 
-All steps can be rerun. No published chunk is ever rewritten: a chunk key that
-is not at the new time index stops the run. The year must follow the last one
+All steps can be rerun. No published pixel chunk is ever rewritten: a chunk key
+that is not at the new time index stops the run. The one object that is updated
+in place is the chunk of the time coordinate that holds the new year (26 years
+to a chunk), after its published years are checked. The year must follow the last one
 in the store and must have no ladder tile-years (2024 on has no Landsat 7), so
 source, pick_doy and borrowed_pct only grow, at their fill values.
 
@@ -217,6 +219,28 @@ def send(objects: Objects, mem: dict, keys: list[str]) -> int:
     return sum(len(mem[k].to_bytes()) for k in keys)
 
 
+def grow_time(objects: Objects, mem: dict, root: zarr.Group, years: list[int], t: int) -> list[str]:
+    """Write years[t] into time at every level, in memory; returns the chunk keys
+    to send. A chunk holds many years, so unless the new year opens one, the
+    published chunk is read first and must hold exactly the years before it."""
+    buf = zarr.core.buffer.default_buffer_prototype().buffer.from_bytes
+    keys = []
+    for lv in range(pyramid.NLEVELS):
+        path = f"{GROUP}/{lv}/time"
+        arr = root[path]
+        i = t // arr.chunks[0]
+        start, key = i * arr.chunks[0], f"{path}/c/{i}"
+        if t > start:
+            mem[key] = buf(objects.get(f"pyramid_v1/{key}"))
+            have = [int(v) for v in arr[start:t]]
+            assert have == years[start:t], f"{key} holds {have}, expected {years[start:t]}"
+        arr[t] = years[t]
+        keys.append(key)
+    extra = {k for k in mem if not k.endswith("zarr.json")} - set(keys)
+    assert not extra, f"chunk outside time: {sorted(extra)[:3]}"
+    return keys
+
+
 def publish(a) -> None:
     branch, tag = str(a.year), f"v4-{a.year}"
     repo = icechunk.Repository.open(storage(a, "build.icechunk"), config=config(a))
@@ -268,14 +292,7 @@ def publish(a) -> None:
             del mem[k]
         log(f"{name}: {len(keys)} objects, {total / 2**30:.2f} GiB so far, {(time.time() - t0) / 60:.1f} min")
 
-    # time is one 26-year chunk plus a new one, so the published chunk stays as it is
-    span = root[f"{GROUP}/0/time"].chunks[0]
-    assert t % span == 0, "the new year would rewrite a published time chunk"
-    for lv in range(pyramid.NLEVELS):
-        root[f"{GROUP}/{lv}/time"][t] = a.year
-    keys = [k for k in mem if not k.endswith("zarr.json")]
-    assert all(k.endswith(f"/time/c/{t // span}") for k in keys), keys
-    send(objects, mem, keys)
+    send(objects, mem, grow_time(objects, mem, root, years, t))
     for g in [root[GROUP]] + [root[f"{GROUP}/{lv}"] for lv in range(pyramid.NLEVELS)]:
         g.attrs.put(grow_attrs(dict(g.attrs), a.year))
     zarr.consolidate_metadata(ms)
