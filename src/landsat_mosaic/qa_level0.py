@@ -20,7 +20,7 @@ summary prints a per-year table and lists the tile-years with the worst
 band-zero-with-count and out-of-range shares. Read only.
 
 Usage:
-  uv run python src/landsat_mosaic/qa_level0.py [--workers 8] [--years 2000-2025]
+  uv run python src/landsat_mosaic/qa_level0.py [--workers 8] [--years 2000-2026]
   uv run python src/landsat_mosaic/qa_level0.py --summary
 """
 import argparse

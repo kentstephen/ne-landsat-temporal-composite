@@ -15,7 +15,7 @@ to a target that batch.py reads.
 
 Usage:
   uv run python src/landsat_mosaic/export_zarr.py [--ref v1] [--out data/pyramid_v1]
-      [--workers 4] [--years 2000-2025] [--tiles r03c02,r03c03]
+      [--workers 4] [--years 2000-2026] [--tiles r03c02,r03c03]
   uv run python src/landsat_mosaic/export_zarr.py --verify [--sample 20]
 """
 import argparse

@@ -140,7 +140,7 @@ decision to keep v3 as well:
 240 GB to 130 GB in 4 seconds (docs/07). Verify against v4-provenance
 after it: clean.
 
-The upload was Stephen's, from his terminal, at about 11:00: 38,522
+The upload ran from a local terminal at about 11:00: 38,522
 files, 261.7 GiB, an hour, seven Cloudflare drops retried by a second
 run, final diff clean, `remote_check.py` clean. The product is at
 https://source.coop/kentstephen/landsat-mosaics-new-england.

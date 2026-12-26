@@ -8,7 +8,7 @@ every zoom is a few chunks. Read only. `R` (or the button) re-opens the
 store.
 
   YEAR   the slider with an arrow button either side, `[` `]` or the
-         arrow keys, 2000..2025; a label every five years under the
+         arrow keys, 2000..2026; a label every five years under the
          track, a taller tick where the store has the year, and the
          tiles the store has for the year counted in the header
   SHOW   true colour (red green blue), false colour (SWIR2 NIR red), NDVI

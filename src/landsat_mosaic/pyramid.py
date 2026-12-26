@@ -30,7 +30,7 @@ of the store.
 
 Usage:
   uv run python src/landsat_mosaic/pyramid.py [--out data/pyramid_v1] [--workers 6]
-      [--count-reducer mean|median] [--years 2000-2025] [--arrays red,nir] [--force]
+      [--count-reducer mean|median] [--years 2000-2026] [--arrays red,nir] [--force]
   uv run python src/landsat_mosaic/pyramid.py --finalize
   uv run python src/landsat_mosaic/pyramid.py --verify [--workers 6] [--count-reducer mean]
 """

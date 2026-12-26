@@ -1,7 +1,7 @@
 # New England Landsat Temporal Composite
 
 The code that built the New England leaf-on Landsat composites: one
-cloud-free composite per year, 2000 to 2025, six bands at 30 m, as a plain
+cloud-free composite per year, 2000 to 2026, six bands at 30 m, as a plain
 Zarr v3 multiscales pyramid with the Icechunk store it was exported from.
 
 The data is on Source Coop:
@@ -26,8 +26,8 @@ surface reflectance, read through the Microsoft Planetary Computer.
 
     fetch_catalog.py   MPC stac-geoparquet catalog, one file per year
     grid.py            EPSG:4326 grid at 0.00025 deg, 7 x 7 tiles of 4096 px, six-state mask
-    init_store.py      empty Icechunk store, arrays [26, 26200, 27600]
-    planner.py         DuckDB join of catalog scenes to land tiles: 858 (tile, year) jobs
+    init_store.py      empty Icechunk store, arrays [year, 26200, 27600]
+    planner.py         DuckDB join of catalog scenes to land tiles: 33 (tile, year) jobs a year
     batch.py           walks the jobs; runner.py builds one tile-year and commits it
     qa_level0.py       completeness, nodata consistency, DN ranges, count histogram
     tag.py             tag main (v3, v4, v4-provenance)
@@ -39,6 +39,8 @@ surface reflectance, read through the Microsoft Planetary Computer.
     gc_store.py        expire every snapshot but the tags that ship
     upload.py          boto3 copy to Source Coop, then a listing diff
     remote_check.py    read the bucket back and compare to disk
+    append_year.py     one new year into the published stores, straight to the bucket
+    portolan_catalog.py  STAC catalog (Portolan layout) of the live pyramid
 
 Each tile-year composite is a medoid: the clear look nearest the per-pixel
 median in band space, so every pixel is one real observation. Landsat 7's
@@ -53,7 +55,7 @@ either side in 379 tile-years, and the provenance planes say where
 Python 3.12 and uv. `uv sync` installs the dependencies. Every script is
 run as `uv run python src/landsat_mosaic/<script>.py` from the repo root
 and documents its own flags in its docstring. The full build from an empty
-store, in order:
+store, as it ran for 2000 to 2025, in order:
 
     uv run python src/landsat_mosaic/fetch_catalog.py
     uv run python src/landsat_mosaic/grid.py
@@ -80,6 +82,16 @@ the store and the pyramid live in `data/` (about 130 GB each), and the
 upload is the last step. The first pass took about two days, the Landsat
 7 rebuilds 24 to 30 hours each.
 
+Each later year is appended to the published stores without a rebuild. 2026
+was the first, an hour of building and about 15 minutes of writing to the
+bucket (docs/09):
+
+    uv run python src/landsat_mosaic/batch.py --years 2026-2026 --staged
+    uv run python src/landsat_mosaic/append_year.py check
+    uv run python src/landsat_mosaic/append_year.py store 2026
+    uv run python src/landsat_mosaic/append_year.py publish 2026
+    uv run python src/landsat_mosaic/portolan_catalog.py
+
 `data/` is the working directory and is not tracked, except for the
 small inputs the scripts read: the 379 ladder tile-years
 (`l7fill_jobs*.txt`), the hold-out windows, the corrupt scene ids, and
@@ -95,7 +107,7 @@ the v3 stripe scores the validators compare against.
     docs/06-qa.md                 level 0 QA, the stripe score, mid-build validation
     docs/07-store-and-release.md  Icechunk tags, garbage collection, Source Coop upload and read-back
     docs/08-builds.md             the four builds and the source pass, with dates, commands and chain scripts
-    docs/09-new-year.md           how to append a year
+    docs/09-new-year.md           how to append a year, as 2026 was
     docs/10-scripts.md            every script, what it reads, what it writes
 
 `mosaic-viewer.py` is the marimo map the builds were inspected in: one

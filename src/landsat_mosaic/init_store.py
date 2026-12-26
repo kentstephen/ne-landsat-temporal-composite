@@ -21,7 +21,7 @@ from landsat_mosaic import grid
 
 REPO_PATH = grid.ROOT / "data/newengland.icechunk"
 GROUP = "leafon"
-YEARS = list(range(2000, 2026))
+YEARS = list(range(2000, 2027))
 BANDS = ["blue", "green", "red", "nir", "swir1", "swir2"]
 CHUNK = (1, 512, 512)
 SHARD = (1, grid.TILE, grid.TILE)

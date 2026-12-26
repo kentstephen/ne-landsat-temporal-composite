@@ -93,7 +93,7 @@ until nothing is missing. `--diff-only` runs just the comparison;
 `--delete-extra` removes remote-only keys under a path, per key, and is
 off by default.
 
-The run on 2026-09-09 was Stephen's, from his own terminal: 38,522
+The run on 2026-09-09, from a local terminal: 38,522
 files, 261.7 GiB, at 88 to 98 MiB/s, about an hour. Seven PUTs dropped
 with Cloudflare 520 (three store chunks, four pyramid chunks); the
 rerun uploaded those seven and the final diff was clean, 38,522 local

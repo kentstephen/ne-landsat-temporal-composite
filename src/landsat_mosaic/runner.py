@@ -83,6 +83,7 @@ YEAR_SPAN = {2012: 1}          # years either side whose looks count as the year
 NEIGHBOUR_SPAN = 1             # years either side lent as the ladder's second rung
 L7 = "landsat-7"
 L5 = "landsat-5"
+STRIP_ROWS = 256               # rows reduced at a time (see composite)
 L5_EDGE_ROWS = 25              # erode Landsat 5 data-present masks this many rows (see erode_l5_edges)
 
 
@@ -279,11 +280,21 @@ def to_uint16(refl: np.ndarray) -> np.ndarray:
 def composite(ds: xr.Dataset, reducer: str, window: str, min_clear: int,
               l7_fill: bool = True, fill_min_clear: int | None = None,
               year: int | None = None) -> tuple[np.ndarray, np.ndarray]:
-    valid = valid_obs(ds, window, min_clear, l7_fill, fill_min_clear, year)
-    count = np.minimum(valid.sum(0), 255).astype("uint8")
-    arr = to_reflectance(ds, valid)
-    del valid
-    return to_uint16(REDUCERS[reducer](arr)), count
+    """uint16 bands and clear count. Every step is per pixel, so the block is
+    reduced in strips of STRIP_ROWS: same output, a fraction of the memory.
+    (The read block is different: a smaller one moves a few pixels in ten
+    thousand, because nearest resampling rounds from the block's origin.)"""
+    ydim = ds.blue.dims[1]
+    bands, counts = [], []
+    for r in range(0, ds.sizes[ydim], STRIP_ROWS):
+        part = ds.isel({ydim: slice(r, r + STRIP_ROWS)})
+        valid = valid_obs(part, window, min_clear, l7_fill, fill_min_clear, year)
+        counts.append(np.minimum(valid.sum(0), 255).astype("uint8"))
+        arr = to_reflectance(part, valid)
+        del valid
+        bands.append(to_uint16(REDUCERS[reducer](arr)))
+        del arr
+    return np.concatenate(bands, axis=1), np.concatenate(counts, axis=0)
 
 
 # ---------------------------------------------------------------- output

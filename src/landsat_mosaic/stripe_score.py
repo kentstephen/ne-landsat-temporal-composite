@@ -20,7 +20,7 @@ nir_ratio where cc_ratio >= CC_ANCHOR and 1.0 elsewhere: no count stripes,
 no stripe claim. Rank and summarise on nir_gated; nir_ratio stays for the
 history. water marks blocks whose median NIR reflectance is under 0.05.
 
-Usage: uv run python src/landsat_mosaic/stripe_score.py [--years 2000-2025] [--level 1]
+Usage: uv run python src/landsat_mosaic/stripe_score.py [--years 2000-2026] [--level 1]
 Writes stats/striping/<year>.json (per block) and stats/striping/summary.json,
 plus stats/striping/<year>.png (nir_ratio per block, single-hue ramp).
 """
@@ -165,7 +165,7 @@ def summarize(blocks: list[dict]) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--years", default="2000-2025")
+    ap.add_argument("--years", default="2000-2026")
     ap.add_argument("--level", type=int, default=1)
     ap.add_argument("--store", type=Path, default=grid.ROOT / "data/pyramid_v1")
     a = ap.parse_args()

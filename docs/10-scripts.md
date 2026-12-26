@@ -17,14 +17,16 @@ safe beside a running `batch.py`.
                         refuses to touch an existing group.
     planner.py          DuckDB join of catalog scenes to land tiles, May to October,
                         Tier 1, land cloud cover under 80. Writes data/jobs.parquet,
-                        one row per (tile, year, scene) with asset hrefs.
+                        one row per (tile, year, scene) with asset hrefs. --years
+                        plans only those years and keeps the other rows.
     runner.py           One (tile, year) composite into the store (docs/02, 03). The
                         ladder, the window rules, the Landsat 5 edge erosion and the
                         reducers live here and every other script imports them.
                         --dry-run writes an npz and PNG to data/trials/ instead.
     batch.py            Walks the jobs sequentially, retries, logs failures to
                         data/failed.txt, skips tile-years already built. --force,
-                        --skip-log, --jobs, --fill-min-clear, --neighbours.
+                        --skip-log, --jobs, --fill-min-clear, --neighbours. --staged
+                        writes data/trials/ and never opens the store.
     qa_level0.py        Level 0 QA of the whole store (docs/06). Writes
                         stats/qa_level0.json. Read-only.
     tag.py              Tags main. Idempotent.
@@ -41,6 +43,12 @@ safe beside a running `batch.py`.
     gc_store.py         Collects the store down to the tags that ship. --dry-run.
     upload.py           boto3 copy to Source Coop with a listing diff (docs/07).
     remote_check.py     Reads the bucket back and compares to disk. Read-only.
+    append_year.py      One staged year into the published stores, straight to the
+                        bucket (docs/09). check: a throwaway write test. store: a
+                        branch of build.icechunk, read back. publish: main, the tag
+                        and pyramid_v1. --local DIR rehearses on a directory.
+    portolan_catalog.py The STAC 1.1 catalog, in the Portolan layout, from the live
+                        bucket. Writes catalog/ and prints the upload command.
 
 ## Shell
 

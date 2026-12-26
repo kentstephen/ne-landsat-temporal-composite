@@ -8,98 +8,102 @@ reducer, the mask, the window, the fill rule, the grid or the sensors is
 a new method version, published under a new prefix (pyramid_v2/) and a
 new tag, not an append.
 
-The 2026 leaf-on window ends September 30 and the Tier 1 scenes land on
-the Planetary Computer a few weeks after acquisition, so the first
-append is a late 2026 job. Nothing below has been run yet against the
-bucket; the local path is what the build used and is known to work.
+2026 was the first append, on 2026-12-25, and the steps below are the
+ones it took. The pixels are built on a local machine and staged as
+files; the append then writes straight to the bucket, so neither the
+store nor the pyramid has to be on a local drive.
 
-## The local path, as the build ran
+## When
 
-1. Refresh the catalog for the new year and check it for corrupt assets.
-   `fetch_catalog.py` keeps only the newest part per year, so rerunning
-   it replaces the year's file.
+The window closes October 31 and Tier 1 scenes reach the Planetary
+Computer some weeks after acquisition. Check that the catalog snapshot
+runs well past October before planning the year.
 
-        uv run python src/landsat_mosaic/fetch_catalog.py
-        uv run python src/landsat_mosaic/planner.py
-        uv run python src/landsat_mosaic/scan_assets.py 2026
+## 1. Build the pixels, no credentials needed
 
-   `planner.py` has `YEARS = (2000, 2025)`; extend it. `init_store.py`
-   has `YEARS = list(range(2000, 2026))`, the length of the time axis in
-   the store; extend it and resize the arrays (the store was created
-   once and `init_store.py` refuses to touch an existing group, so the
-   resize is a small icechunk session by hand: `arr.resize` on each of
-   the nine arrays and the time coordinate, then commit).
+    uv run python src/landsat_mosaic/fetch_catalog.py 2026
+    uv run python src/landsat_mosaic/planner.py --years 2026-2026
+    uv run python src/landsat_mosaic/scan_assets.py 2026
+    uv run python src/landsat_mosaic/batch.py --years 2026-2026 --staged
 
-2. Build the year. The rule set is the v4 one: medoid, fallback window,
-   min_clear 4, the Landsat 7 ladder at threshold 3 with neighbour
-   years where a tile-year stripes, threshold 4 own-year elsewhere. A
-   year with no Landsat 7 (2024 onward) needs neither, and the runner
-   applies neither when the stack has no Landsat 7 slot, so:
+First extend `YEARS` in `planner.py` and `init_store.py`. `--years` on
+the planner plans only the years given and keeps the other rows of
+`data/jobs.parquet`. `--staged` writes each tile-year to `data/trials/`
+as an npz and a quicklook PNG and never opens the store; tiles already
+staged are skipped, so it can be stopped and rerun.
 
-        nohup caffeinate -i uv run python src/landsat_mosaic/batch.py --years 2026 > data/logs/build.2026.log 2>&1 &
+The rule set is the v4 one: medoid, fallback window, min_clear 4. A year
+with no Landsat 7 (2024 onward) needs no ladder. `append_year.py`
+handles only such years: `source`, `pick_doy` and `borrowed_pct` grow by
+one year at their fill values.
 
-   Use a branch per year and merge to main on passing QA, so main always
-   equals what the pyramid holds.
+2026 was 474 scenes over 33 tiles, 3,318 assets scanned with none
+corrupt. Two `batch.py` processes on separate `--jobs` lists took about
+an hour. One process peaked at 23 GB.
 
-3. QA the year off the store: `qa_level0.py --years 2026`, then
-   `stripe_score_store.py 2026` (should sit at the clean-year level,
-   nir median 1.05 to 1.10, cc_ratio under 2.2). Look at it in a viewer.
-   Rerun tile-years that fail.
+Look at every quicklook before going on. A reddish patch near a path
+edge can be real: where a pixel has fewer than four clear looks from
+June to September the window opens to May through October, and the medoid
+can land on fall color. In 2026 that shows along the northern edge of
+r02c01 and r02c02, from September 26.
 
-4. Tag and export, only the new year:
+## 2. Check the credentials
 
-        uv run python src/landsat_mosaic/tag.py v4-2026
-        uv run python src/landsat_mosaic/export_zarr.py --ref v4-2026 --years 2026 --force
-        uv run python src/landsat_mosaic/pyramid.py --years 2026 --force
-        uv run python src/landsat_mosaic/pyramid.py --finalize
-        uv run python src/landsat_mosaic/pyramid.py --verify
-        uv run python src/landsat_mosaic/export_zarr.py --verify --ref v4-2026
+    source-coop login
+    uv run python src/landsat_mosaic/append_year.py check
 
-   `export_zarr.py` and `pyramid.py` create the target arrays at the
-   store's shape, so the pyramid's time axis has to be resized to match
-   before the export (the same nine `zarr.json` files per level plus the
-   time coordinate). This is the "small metadata step" the store plan
-   names and it is not yet a script.
+This writes, commits to and deletes a throwaway Icechunk repo beside the
+product. If the conditional writes are refused, add `--no-conditional`
+to every step; that is safe with one writer. Sessions last about an
+hour. Every step can be rerun after logging in again.
 
-   The provenance planes: a year with no Landsat 7 and no ladder has
-   `source` 0 wherever `clear_count` is nonzero, `pick_doy` from the
-   pick, `borrowed_pct` 0. `source_pass.py` still has to run to get
-   `pick_doy`; it is cheap for one year.
+## 3. Store the year on a branch
 
-5. Upload the new objects and reconsolidate. `upload.py` skips keys
-   already present with the same size, so rerunning the full command
-   uploads only the new year's chunks and the rewritten metadata:
+    uv run python src/landsat_mosaic/append_year.py store 2026
 
-        uv run python src/landsat_mosaic/upload.py --prefix ACCOUNT/PRODUCT data/pyramid_v1:pyramid_v1 data/newengland.icechunk:build.icechunk README.md
-        uv run python src/landsat_mosaic/remote_check.py --prefix ACCOUNT/PRODUCT --years 2026
+The time axis of `build.icechunk` grows by one on a branch named for the
+year, one commit per tile, and every tile is read back and compared.
+`main` and the pyramid are untouched. About 10 minutes for 2026.
 
-   Metadata last: a reader who arrives mid-way sees the old tree or a
-   nodata year, never a broken one. The proxy caches data objects for
-   30 minutes and product-level files for 5, so a rewritten
-   `zarr.json` can serve stale for that long.
+Read the branch anonymously before publishing. For 2026: all 33 tiles
+identical to the staged files, the only chunks that differ from `main`
+at the new time index, no pixel with a count and no band or the reverse,
+water tiles empty, and a stripe score at the clean-year level (land
+maximum 1.44, against 1.41 in 2025).
 
-6. Add the append line to the product README (date, tag) and upload it.
+## 4. Publish
 
-## The bucket path, planned
+    uv run python src/landsat_mosaic/append_year.py publish 2026
 
-The Icechunk store is hosted so that nothing has to live on a local
-drive between updates. The append can then run against the bucket:
-`runner.py` opens the remote store (icechunk `s3_storage` with the
-data.source.coop endpoint, path style, the bucket-owner-full-control
-write header, and a refreshable credential callback for the CLI's
-one-hour STS sessions), commits the year, tags it; the export reads
-that slice (about 3.5 GB down), writes its level 0 chunks at the new
-time index and derives levels 1 to 7 from the slice (about 5 GB up).
-The compute is still this machine in every step. Source Coop stores and
-serves objects; nothing runs there.
+`main` moves to the branch and is tagged `v4-2026`. The year then goes
+into `pyramid_v1`: level 0 is read from the tag, levels 1 to 7 are
+derived in memory. Chunk objects go first, each checked by md5 against
+the ETag, array metadata next, the consolidated root last, so a reader
+sees the old tree or the new one. A chunk key outside the new year stops
+the run. 5.2 GiB and about 4 minutes for 2026.
 
-Code this needs and does not yet have: a store argument on `runner.py`
-and `init_store.py` (local path or s3 URI) with the credential callback
-and the conditional-write fallback; a year subset and append mode
-(resize, not create) on `export_zarr.py` and `pyramid.py` with a bucket
-target; the metadata step. Before the first remote write: the STS write
-test with a pilot store, and DeleteObject on the prefix, or `gc_store.py`
-cannot run remotely.
+Check it over https: 2026 matched the staged tiles at level 0 and the
+recomputed means at levels 1 to 7 in all seven arrays, and none of the
+21,214 older chunks had been rewritten.
+
+## 5. The README and the catalog
+
+Update the years, the append line and the tag table in the product
+README, then rebuild the STAC catalog from the live bucket and validate:
+
+    uv run python src/landsat_mosaic/portolan_catalog.py
+    uvx rashid check catalog
+
+The first command prints the upload command.
+
+## Before the 2027 append
+
+The `time` coordinate is chunked 26 years at a time. 2026 opened the
+second chunk, so 2027 to 2051 all land in that same chunk, and the
+guard in `append_year.py publish` ("the new year would rewrite a
+published time chunk") stops the run. It has to allow that one small
+object to be rewritten. The data arrays are one chunk per year and are
+not affected.
 
 ## What stays fixed
 
