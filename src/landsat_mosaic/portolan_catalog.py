@@ -169,7 +169,6 @@ Zarr v3 pyramid with eight levels.
 - **Provenance:** USGS Landsat Collection 2 Level-2 Tier 1 surface reflectance,
   read through the Microsoft Planetary Computer, reduced to one real observation
   per pixel per year. Code: {CODE}
-- **Contact:** {PAGE}
 
 The [product README]({BASE}/README.md) has the layout, reading examples and
 known limitations. Read the limitations before comparing years.

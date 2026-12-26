@@ -40,7 +40,7 @@ surface reflectance, read through the Microsoft Planetary Computer.
     upload.py          boto3 copy to Source Coop, then a listing diff
     remote_check.py    read the bucket back and compare to disk
     append_year.py     one new year into the published stores, straight to the bucket
-    portolan_catalog.py  STAC catalog (Portolan layout) of the live pyramid
+    portolan_catalog.py  STAC catalog of the live pyramid, in the Portolan layout
 
 Each tile-year composite is a medoid: the clear look nearest the per-pixel
 median in band space, so every pixel is one real observation. Landsat 7's
@@ -91,6 +91,10 @@ bucket (docs/09):
     uv run python src/landsat_mosaic/append_year.py store 2026
     uv run python src/landsat_mosaic/append_year.py publish 2026
     uv run python src/landsat_mosaic/portolan_catalog.py
+
+The last step writes the STAC catalog that sits beside the pyramid on
+Source Coop, laid out to the [Portolan](https://www.portolan-sdi.org/) spec
+for publishing geospatial data as plain files in a bucket.
 
 `data/` is the working directory and is not tracked, except for the
 small inputs the scripts read: the 379 ladder tile-years
