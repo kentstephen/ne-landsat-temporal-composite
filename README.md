@@ -7,6 +7,7 @@ Zarr v3 multiscales pyramid with the Icechunk store it was exported from.
 The data is on Source Coop:
 https://source.coop/kentstephen/landsat-mosaics-new-england
 (read from https://data.source.coop/kentstephen/landsat-mosaics-new-england/).
+The pyramid is about 147 GB and the Icechunk store about 144 GB.
 The product README there describes what a reader needs to know before
 using the pixels. This repo is the provenance: every script that ran, the
 inputs they read, the numbers they produced, and the order they ran in.
@@ -71,7 +72,7 @@ store, as it ran for 2000 to 2025, in order:
     uv run python src/landsat_mosaic/source_pyramid.py
     uv run python src/landsat_mosaic/pyramid.py --finalize
     uv run python src/landsat_mosaic/export_zarr.py --verify --ref v4-provenance
-    uv run python src/landsat_mosaic/gc_store.py --keep v4,v4-provenance
+    uv run python src/landsat_mosaic/gc_store.py --keep v3,v4,v4-provenance
     uv run python src/landsat_mosaic/upload.py --prefix ACCOUNT/PRODUCT README.md LICENSE data/pyramid_v1:pyramid_v1 supplemental data/newengland.icechunk:build.icechunk
 
 That is the shape of it. The build as it actually ran was four passes
