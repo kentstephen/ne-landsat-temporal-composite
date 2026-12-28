@@ -115,6 +115,6 @@ fails where a browser would not.
 
 ## The rule about credentials
 
-The upload and the remote check are run by Stephen from his shell, with
-his `source-coop login`. Nothing in this repo reads the CLI cache on its
+The upload and the remote check are run by hand from a shell, after
+`source-coop login`. Nothing in this repo reads the CLI cache on its
 own initiative or is run with credentials by anyone else.

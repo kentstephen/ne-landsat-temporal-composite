@@ -1,0 +1,28 @@
+# Rebuild the catalog from the published data, validate it, and run the documented examples.
+name: Catalog
+
+on:
+  pull_request:
+  schedule:
+    - cron: "0 12 * * 1"   # Mondays, 7 am EST / 8 am EDT
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - name: Build the catalog from the live store
+        run: uv run --frozen python src/landsat_mosaic/portolan_catalog.py
+      - name: README counts match the store
+        run: git diff --exit-code docs/product-readme.md
+      - name: Validate
+        run: uvx rashid check catalog
+      - name: Run the documented examples and claim checks
+        run: uv run --frozen python src/landsat_mosaic/check_docs.py

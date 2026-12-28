@@ -295,7 +295,7 @@ def publish(a) -> None:
     send(objects, mem, grow_time(objects, mem, root, years, t))
     for g in [root[GROUP]] + [root[f"{GROUP}/{lv}"] for lv in range(pyramid.NLEVELS)]:
         g.attrs.put(grow_attrs(dict(g.attrs), a.year))
-    zarr.consolidate_metadata(ms)
+    pyramid.consolidate(ms)
     meta = [k for k in mem if k.endswith("zarr.json") and k != "zarr.json"]
     send(objects, mem, meta)
     send(objects, mem, ["zarr.json"])

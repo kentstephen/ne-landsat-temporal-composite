@@ -197,7 +197,7 @@ def main() -> None:
             except Exception as e:
                 r = f"failed: {e!r}"
             log(f"{i}/{len(years)} {y} {r}, {(time.time() - t0) / 60:.1f} min")
-    zarr.consolidate_metadata(pyramid.open_root(out, "r+").store)
+    pyramid.consolidate(pyramid.open_root(out, "r+").store)
     log(f"consolidated metadata at {out}")
 
 

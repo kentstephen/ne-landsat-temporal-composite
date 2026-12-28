@@ -49,6 +49,8 @@ safe beside a running `batch.py`.
                         and pyramid_v1. --local DIR rehearses on a directory.
     portolan_catalog.py The STAC 1.1 catalog, in the Portolan layout, from the live
                         bucket. Writes catalog/ and prints the upload command.
+    check_docs.py       Runs the examples in the product and collection READMEs against
+                        the published data, and opens the catalog's data link.
 
 ## Shell
 

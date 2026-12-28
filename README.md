@@ -42,6 +42,7 @@ surface reflectance, read through the Microsoft Planetary Computer.
     remote_check.py    read the bucket back and compare to disk
     append_year.py     one new year into the published stores, straight to the bucket
     portolan_catalog.py  STAC catalog of the live pyramid, in the Portolan layout
+    check_docs.py      run the documented examples against the published data
 
 Each tile-year composite is a medoid: the clear look nearest the per-pixel
 median in band space, so every pixel is one real observation. Landsat 7's
@@ -114,6 +115,7 @@ the v3 stripe scores the validators compare against.
     docs/08-builds.md             the four builds and the source pass, with dates, commands and chain scripts
     docs/09-new-year.md           how to append a year, as 2026 was
     docs/10-scripts.md            every script, what it reads, what it writes
+    docs/product-readme.md        the README that ships with the data on Source Coop
 
 `mosaic-viewer.py` is the marimo map the builds were inspected in: one
 year at a time from the local pyramid, with the provenance planes as

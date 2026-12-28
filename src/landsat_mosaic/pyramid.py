@@ -411,7 +411,7 @@ def finalize(out: Path) -> None:
         lg["clear_count"].attrs.update({"nodata": 0, "spatial:dimensions": ["y", "x"],
                                         "long_name": "clear observations used by the composite"
                                         + ("" if n == 0 else ", mean over the block")})
-    zarr.consolidate_metadata(root.store)
+    consolidate(root.store)
     log(f"attrs written on {GROUP}/ and {NLEVELS} levels, consolidated metadata at {out}")
 
 
@@ -466,6 +466,13 @@ def verify_definitions(out: Path) -> None:
     ms = root[GROUP].attrs.get("multiscales", {}).get("layout", [])
     assert [m["asset"] for m in ms] == [str(n) for n in range(NLEVELS)], "multiscales layout"
     log("array definitions, coords, and level attrs verified on all levels")
+
+
+def consolidate(store) -> None:
+    """Consolidated metadata at the root and on the pyramid group. https cannot list, so a
+    reader given the group's own URL finds the levels only if the group carries them too."""
+    zarr.consolidate_metadata(store)
+    zarr.consolidate_metadata(store, path=GROUP)
 
 
 def verify_consolidated(out: Path) -> None:

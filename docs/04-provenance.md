@@ -2,9 +2,9 @@
 
 The ladder (docs/03) puts observations from the year before or after
 into 379 tile-years, and the store as built kept only clear_count, not
-which look each pixel came from. Stephen asked whether v4 degraded the
-imagery. On the stripe metrics, no. On the axis the score cannot see,
-yes: a same-year Landsat 7 pick became a pick from a neighbouring year
+which look each pixel came from. Did v4 degrade the
+imagery? On the stripe metrics, no. On the axis the score cannot see,
+yes: a same-year Landsat 7 pick became a pick from a neighboring year
 on some share of pixels, and that share was not recoverable grid-wide.
 The cheap proxy, the fraction of pixels that changed between v3 and v4
 per rebuilt tile-year from the validator log, had a median of 0.10 and a

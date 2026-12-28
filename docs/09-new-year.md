@@ -88,13 +88,17 @@ recomputed means at levels 1 to 7 in all seven arrays, and none of the
 
 ## 5. The README and the catalog
 
-Update the years, the append line and the tag table in the product
-README, then rebuild the STAC catalog from the live bucket and validate:
+Update the append line and the tag table in the product README
+(`docs/product-readme.md`), then rebuild the STAC catalog from the live bucket and validate:
 
     uv run python src/landsat_mosaic/portolan_catalog.py
     uvx rashid check catalog
+    uv run python src/landsat_mosaic/check_docs.py
 
-The first command prints the upload command.
+The first command also rewrites the year range and size in the product
+README from the store, and prints the upload command. The last one runs
+every documented example. `.github/workflows/catalog.yml` does all three on
+pull requests and once a week.
 
 ## The time coordinate
 

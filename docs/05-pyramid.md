@@ -71,7 +71,9 @@ practice. `--count-reducer median` remains a flag.
 translation), spatial and proj attrs on the group and each level, the
 composite provenance from `runner.py` (reducer_by_year, min_clear,
 l7_fill_by_year, year_span_by_year, the ladder attrs), scale, offset and
-nodata on the bands, and the consolidated metadata at the root, last.
+nodata on the bands, and the consolidated metadata at the root and on
+`leafon`, last. `leafon` carries its own copy because https cannot list: a
+reader given that group's URL would otherwise find no levels under it.
 Consolidated metadata is a snapshot of the hierarchy: it is rewritten
 after any structural change or readers see the old tree.
 
